@@ -2,7 +2,7 @@ name: Render demo video
 
 on:
   push:
-    branches: [demo-video]
+    branches: [main]
     paths:
       - ".github/workflows/render-demo.yml"
   workflow_dispatch:
@@ -43,8 +43,6 @@ jobs:
         run: npx --yes playwright@1.50.0 install --with-deps chromium
 
       - name: Run visual QA in both formats
-        env:
-          CHROME_PATH: /home/runner/.cache/ms-playwright/chromium-1155/chrome-linux/chrome
         run: |
           CHROME_PATH="$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)"
           test -n "$CHROME_PATH"
