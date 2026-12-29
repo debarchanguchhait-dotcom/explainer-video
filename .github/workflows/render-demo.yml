@@ -1,0 +1,76 @@
+name: Render demo video
+
+on:
+  push:
+    branches: [main, demo-video]
+    paths:
+      - ".github/workflows/render-demo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install numpy scipy pillow
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install headless Chromium
+        run: npx --yes playwright@latest install --with-deps chromium
+
+      - name: Run visual QA in both formats
+        run: |
+          CHROME_PATH="$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)"
+          test -n "$CHROME_PATH"
+          export CHROME_PATH
+          node core/render/readcheck.mjs 3d-globe-network --aspect both
+
+      - name: Render 24-second 1080p demo
+        env:
+          EXPLAINER_PYTHON: python
+        run: |
+          CHROME_PATH="$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)"
+          test -n "$CHROME_PATH"
+          export CHROME_PATH
+          mkdir -p out
+          node core/build-film.mjs 3d-globe-network \
+            --aspect 16:9 \
+            --fps 30 \
+            --out out/explainer-demo.mp4 \
+            --poster out/explainer-demo-poster.webp \
+            --no-voice
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -show_entries format=duration -of json out/explainer-demo.mp4
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: explainer-video-demo
+          path: |
+            out/explainer-demo.mp4
+            out/explainer-demo-poster.webp
+          if-no-files-found: error
+          retention-days: 14
