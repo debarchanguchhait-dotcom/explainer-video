@@ -2,7 +2,7 @@ name: Render demo video
 
 on:
   push:
-    branches: [main]
+    branches: [main, demo-video]
     paths:
       - ".github/workflows/render-demo.yml"
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   render:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Check out repository
@@ -40,7 +40,7 @@ jobs:
         run: npm ci
 
       - name: Install headless Chromium
-        run: npx --yes playwright@1.50.0 install --with-deps chromium
+        run: npx --yes playwright@latest install --with-deps chromium
 
       - name: Run visual QA in both formats
         run: |
